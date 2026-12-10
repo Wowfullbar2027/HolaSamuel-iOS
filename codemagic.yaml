@@ -1,0 +1,41 @@
+workflows:
+  hola-samuel-ios-unsigned:
+    name: Build HolaSamuel.ipa (Mac M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+      - name: Build unsigned iOS app
+        script: |
+          xcodebuild \
+            -project HolaSamuel.xcodeproj \
+            -scheme HolaSamuel \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package HolaSamuel.ipa
+        script: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -name "HolaSamuel.app" -maxdepth 2 | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "HolaSamuel.app not found!"
+            exit 1
+          fi
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r -q HolaSamuel.ipa Payload
+          ls -lh HolaSamuel.ipa
+    artifacts:
+      - HolaSamuel.ipa
